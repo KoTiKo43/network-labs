@@ -9,7 +9,7 @@ def section(title: str) -> None:
 
 def show_post(p) -> None:
     tags = ", ".join(t.name for t in p.tags) or "-"
-    print(f"  [{p.id}] "{p.title}" | автор: {p.author.username} | "
+    print(f"  [{p.id}] \"{p.title}\" | автор: {p.author.username} | "
           f"лайков: {p.likes_count} | теги: {tags}")
 
 
@@ -43,7 +43,7 @@ def main() -> None:
 
         section("3. Карточка поста + комментарии")
         post = next((p for p in feed if "CS2" in p.title), feed[0])
-        post = crud.get_post_details(db, feed[0].id)
+        post = crud.get_post_details(db, post.id)
         show_post(post)
         for c in crud.list_comments(db, post.id):
             show_comment(c)
