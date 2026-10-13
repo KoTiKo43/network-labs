@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import bcrypt
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from database import models
@@ -15,6 +16,24 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
+
+
+def AccessDeniedError(PermissionError):
+    """Действие разрешено только владельцу ресурса или роли ADMIN."""
+
+# ---------- Проверка прав ----------
+def require_admin(user: models.User | None) -> None:
+    """Роль ADMIN проверяется на уровне бизнес-логики.
+
+    В ЛР2 роль дополнительно будет проверяться по claims JWT-токена;
+    здесь - повторная проверка на стороне слоя доступа к данным
+    """
+    if user is None or user.role != "ADMIN":
+        raise AccessDeniedError("Требуется роль ADMIN")
+
+def can_modify(owner_id: int, user: models.User) -> bool:
+    """Свои ресурсы пользователь меняет сам; ADMIN - любые."""
+    return user.id == owner_id or user.role == "ADMIN"
 
 
 # ---------- Пользователи: CRUD ----------
@@ -58,6 +77,11 @@ def ban_user(db: Session, user_id: int, banned: bool = True) -> models.User | No
     """Блокировка администратором."""
     return update_user(db, user_id, is_banned=banned)
 
+def admin_ban_user(db: Session, admin: models.User,
+                   user_id: int, banned: bool = True) -> models.User | None:
+    """Блокировки от имени администратора: только роль ADMIN."""
+    require_admin(admin)
+    return update_user(db, user_id, is_banned=banned)
 
 def delete_user(db: Session, user_id: int) -> bool:
     """DELETE: каскад уберёт посты/комментарии пользователя."""
