@@ -9,7 +9,7 @@ def section(title: str) -> None:
 
 def show_post(p) -> None:
     tags = ", ".join(t.name for t in p.tags) or "-"
-    print(f"  [{p.id}] «{p.title}» | автор: {p.author.username} | "
+    print(f"  [{p.id}] "{p.title}" | автор: {p.author.username} | "
           f"лайков: {p.likes_count} | теги: {tags}")
 
 
