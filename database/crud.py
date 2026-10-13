@@ -97,7 +97,13 @@ def delete_user(db: Session, user_id: int) -> bool:
 def register_user(db: Session, username: str, email: str, password: str) -> models.User:
     if get_user_by_username(db, username) is not None:
         raise ValueError(f"Имя пользователя '{username}' уже занято")
-    return create_user(db, username, email, password)
+    try:
+        return create_user(db, username, email, password)
+    except IntegrityError:
+        # Гонка: конкурентный запрос успел вставить это же имя между нашей
+        # проверкой и INSERT. Последнее слово - за UNIQUE-ограничением в БД.
+        db.rollback()
+        raise ValueError(f"Имя пользователя '{username}' уже занято")
 
 
 def login_user(db: Session, username: str, password: str) -> models.User:
