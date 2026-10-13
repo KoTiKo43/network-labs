@@ -30,7 +30,9 @@ def seed() -> None:
                          "Пишите в личку, всё дешевле маркета!", None)
 
         # Комментарии и лайки
-        crud.create_comment(db, p1.id, bob.id, "Классный разбор пятого раунда!")
+        c1 = crud.create_comment(db, p1.id, bob.id, "Классный разбор пятого раунда!")
+        crud.create_comment(db, p1.id, alice.id, "Спасибо! Продолжение следует.",
+                           parent_id = c1.id)
         crud.create_comment(db, p1.id, admin.id, "Прикрепил тег majors.")
         crud.create_comment(db, p2.id, alice.id, "Пункт про перерывы реально работает.")
         for _ in range(5):
