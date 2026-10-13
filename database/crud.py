@@ -188,6 +188,8 @@ def list_posts(db: Session, tag_name: str | None = None,
                offset: int = 0, limit: int = 20) -> list[models.Post]:
     """Лента: свежие сверху, фильтр по тегу, пагинация."""
     stmt = (select(models.Post)
+            .options(joinedload(models.Post.author),
+                     selectinload(models.Post.tags))
             .order_by(models.Post.created_at.desc())
             .offset(offset).limit(limit))
     if tag_name:
