@@ -209,6 +209,21 @@ def update_post(db: Session, post_id: int, **fields) -> models.Post | None:
     db.refresh(post)
     return post
 
+def update_own_post(db: Session, user: models.User,
+                    post_id: int, **fields) -> models.Post | None:
+    """UPDATE своего поста; чужой пост редактирует только ADMIN."""
+    post = db.get(models.Post, post_id)
+    if post is None:
+        return None
+    if not can_modify(post.author_id, user):
+        raise AccessDeniedError("Изменять пост может только автор или ADMIN")
+    for key, value in fields.items():
+        setattr(post, key, value)
+    post.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(post)
+    return post
+
 
 def set_post_tags(db: Session, post_id: int, tag_names: list[str]) -> models.Post | None:
     post = db.get(models.Post, post_id)
@@ -223,6 +238,17 @@ def delete_post(db: Session, post_id: int) -> bool:
     post = db.get(models.Post, post_id)
     if post is None:
         return False
+    db.delete(post)
+    db.commit()
+    return True
+
+def delete_own_post(db: Session, user: models.User, post_id: int) -> bool:
+    """DELETE своего поста; чужой пост удаляет только ADMIN."""
+    post = db.get(models.Post, post_id)
+    if post is None:
+        return False
+    if not can_modify(post.author_id, user):
+        raise AccessDeniedError("Удалять пост может только автор или ADMIN")
     db.delete(post)
     db.commit()
     return True
