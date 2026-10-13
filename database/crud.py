@@ -282,8 +282,15 @@ def unlike_post(db: Session, post_id: int) -> int | None:
 
 
 # ---------- Комментарии ----------
-def create_comment(db: Session, post_id: int, author_id: int, body: str) -> models.Comment:
-    comment = models.Comment(post_id=post_id, author_id=author_id, body=body)
+def create_comment(db: Session, post_id: int, author_id: int, body: str,
+                   parent_id: int | None = None) -> models.Comment:
+    """CREATE комментария; parent_id задаёт ответ (вложенную ветку)."""
+    if parent_id is not None:
+        parent = db.get(models.Comment, parent_id)
+        if parent is None or parent.post_id != post_id:
+            raise ValueError("Родительский комментарий не найден в этом посте")
+    comment = models.Comment(post_id=post_id, author_id=author_id,
+                             body=body, parent_id=parent_id)
     db.add(comment); db.commit(); db.refresh(comment)
     return comment
 
