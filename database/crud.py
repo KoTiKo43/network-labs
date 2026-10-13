@@ -5,7 +5,7 @@ import bcrypt
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, joinedload
 
-import models
+from database import models
 
 
 # ---------- Хэширование паролей ----------

@@ -1,6 +1,6 @@
 """Демо всех сценариев."""
-import crud
-from database import SessionLocal
+from database import crud
+from database.db import SessionLocal
 
 
 def section(title: str) -> None:

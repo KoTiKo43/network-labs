@@ -1,6 +1,6 @@
 """Заполнение БД тестовыми данными. Запуск: python seed.py"""
-import crud
-from database import SessionLocal
+from database import crud
+from database.db import SessionLocal
 
 
 def seed() -> None:

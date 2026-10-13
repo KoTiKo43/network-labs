@@ -2,8 +2,8 @@
 С флагом --reset сначала удаляет старые таблицы со всеми данными."""
 import sys
 
-from database import Base, engine
-import models
+from database.db import Base, engine
+from database import models
 
 if __name__ == "__main__":
     if "--reset" in sys.argv:
