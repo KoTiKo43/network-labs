@@ -294,6 +294,38 @@ def create_comment(db: Session, post_id: int, author_id: int, body: str,
     db.add(comment); db.commit(); db.refresh(comment)
     return comment
 
+def update_comment(db: Session, comment_id: int, **fields) -> models.Comment | None:
+    """UPDATE комментария без проверки прав"""
+    comment = db.get(models.Comment, comment_id)
+    if comment is None:
+        return None
+    for key, value in fields.items():
+        setattr(comment, key, value)
+    db.commit(); db.refresh(comment)
+    return comment
+
+def update_own_comment(db: Session, user: models.User,
+                       comment_id: int, body: str) -> models.Comment | None:
+    """UPDATE своего комментария; чужой - только ADMIN."""
+    comment = db.get(models.Comment, comment_id)
+    if comment is None:
+        return None
+    if not can_modify(comment.author_id, user):
+        raise AccessDeniedError("Изменять комментарий может только автор или ADMIN")
+    comment.body = body
+    db.commit(); db.refresh(comment)
+    return comment
+
+def delete_own_comment(db: Session, user: models.User, comment_id: int) -> bool:
+    """DELETE своего комментария; чужой - только ADMIN."""
+    comment = db.get(models.Comment, comment_id)
+    if comment is None:
+        return False
+    if not can_modify(comment.author_id, user):
+        raise AccessDeniedError("Удалять комментарий может только автор или ADMIN")
+    db.delete(comment); db.commit()
+    return True
+
 
 def list_comments(db: Session, post_id: int, offset: int = 0, limit: int = 20):
     """Первая страница комментариев - по составному индексу (post_id, created_at)."""
