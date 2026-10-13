@@ -68,11 +68,16 @@ class Comment(Base):
                          nullable=False, index=True)
     author_id  = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"),
                          nullable=False, index=True)
+    parent_id  = Column(BigInteger, ForeignKey("comments.id", ondelete="CASCADE"),
+                        nullable=True, index=True) # Ответ на комментарий
     body       = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
     post   = relationship("Post", back_populates="comments")
     author = relationship("User", back_populates="comments")
+
+    parent = relationship("Comment", remote_side=[id], back_populates="replies")
+    replies = relationship("Comment", back_populates="parent", cascade="all, delete-orphan")
 
     __table_args__ = (
         # составной индекс для постраничной выборки комментариев поста
