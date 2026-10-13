@@ -40,7 +40,7 @@ def seed() -> None:
 
         print("Тестовые данные добавлены:")
         for p in crud.list_posts(db, limit=10):
-            print(f"  [{p.id}] {p.title} — лайков: {p.likes_count}")
+            print(f"  [{p.id}] {p.title} - лайков: {p.likes_count}")
 
 
 if __name__ == "__main__":

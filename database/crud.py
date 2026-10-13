@@ -96,7 +96,7 @@ def create_tag(db: Session, name: str) -> models.Tag:
 
 def get_or_create_tags(db: Session, names: list[str]) -> list[models.Tag]:
     """Находит теги по именам, отсутствующие создаёт.
-    flush() отправляет INSERT, не завершая транзакцию — становятся доступны id."""
+    flush() отправляет INSERT, не завершая транзакцию - становятся доступны id."""
     tags = []
     for name in names:
         tag = db.scalar(select(models.Tag).where(name == models.Tag.name))
@@ -231,7 +231,7 @@ def create_comment(db: Session, post_id: int, author_id: int, body: str) -> mode
 
 
 def list_comments(db: Session, post_id: int, offset: int = 0, limit: int = 20):
-    """Первая страница комментариев — по составному индексу (post_id, created_at)."""
+    """Первая страница комментариев - по составному индексу (post_id, created_at)."""
     stmt = (select(models.Comment)
             .where(post_id == models.Comment.post_id)
             .order_by(models.Comment.created_at.asc())

@@ -7,7 +7,7 @@ from sqlalchemy.orm import relationship
 
 from database import Base
 
-# Таблица-связка M:N «посты—теги»
+# Таблица-связка M:N «посты-теги»
 post_tags = Table(
     "post_tags",
     Base.metadata,

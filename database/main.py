@@ -8,7 +8,7 @@ def section(title: str) -> None:
 
 
 def show_post(p) -> None:
-    tags = ", ".join(t.name for t in p.tags) or "—"
+    tags = ", ".join(t.name for t in p.tags) or "-"
     print(f"  [{p.id}] «{p.title}» | автор: {p.author.username} | "
           f"лайков: {p.likes_count} | теги: {tags}")
 
@@ -45,7 +45,7 @@ def main() -> None:
                                    "Пишу о финале мейджора...", ["cs2", "majors"])
         show_post(my_post)
 
-        section("5. Редактирование своего поста — PATCH")
+        section("5. Редактирование своего поста - PATCH")
         crud.update_post(db, my_post.id, title="Мой первый пост (обновлён)")
         p = crud.get_post(db, my_post.id)
         print(f"Заголовок: {p.title}, updated_at: {p.updated_at}")
