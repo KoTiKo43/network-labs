@@ -10,14 +10,14 @@ DATABASE_URL = os.getenv(
     "postgresql+psycopg2://forum_user:forum_pass@localhost:5432/forum_db",
 )
 
-# Engine — пул соединений с СУБД. echo=True покажет все SQL-запросы
+# Engine - пул соединений с СУБД. echo=True покажет все SQL-запросы
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 
-# Фабрика сессий: autoflush=False — не отправлять SQL до commit; expire_on_commit=False —
+# Фабрика сессий: autoflush=False - не отправлять SQL до commit; expire_on_commit=False -
 # объекты остаются читаемыми после commit
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
-# Базовый класс всех моделей — хранит метаданные таблиц
+# Базовый класс всех моделей - хранит метаданные таблиц
 Base = declarative_base()
 
 
