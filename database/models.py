@@ -13,6 +13,7 @@ post_tags = Table(
     Base.metadata,
     Column("post_id", BigInteger, ForeignKey("posts.id", ondelete="CASCADE"), primary_key=True),
     Column("tag_id",  BigInteger, ForeignKey("tags.id",  ondelete="CASCADE"), primary_key=True),
+    Index("ix_post_tags_tag_id", "tag_id"),
 )
 
 # Таблица пользователей
