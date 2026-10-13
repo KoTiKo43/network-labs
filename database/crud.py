@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import bcrypt
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from database import models
 
