@@ -20,7 +20,8 @@ post_tags = Table(
 class User(Base):
     __tablename__ = "users"
 
-    id            = Column(BigInteger, primary_key=True, autoincrement=True)
+    id            = Column(BigInteger().with_variant(Integer, "sqlite"),
+                           primary_key=True, autoincrement=True)
     username      = Column(String(50),  nullable=False, unique=True)
     email         = Column(String(255), nullable=False, unique=True)
     password_hash = Column(String(255), nullable=False)                       # хэш bcrypt
@@ -42,7 +43,8 @@ class User(Base):
 class Post(Base):
     __tablename__ = "posts"
 
-    id          = Column(BigInteger, primary_key=True, autoincrement=True)
+    id          = Column(BigInteger().with_variant(Integer, "sqlite"),
+                         primary_key=True, autoincrement=True)
     author_id   = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"),
                          nullable=False, index=True)
     title       = Column(String(200), nullable=False)
@@ -63,7 +65,8 @@ class Post(Base):
 class Comment(Base):
     __tablename__ = "comments"
 
-    id         = Column(BigInteger, primary_key=True, autoincrement=True)
+    id         = Column(BigInteger().with_variant(Integer, "sqlite"),
+                        primary_key=True, autoincrement=True)
     post_id    = Column(BigInteger, ForeignKey("posts.id", ondelete="CASCADE"),
                          nullable=False, index=True)
     author_id  = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"),
