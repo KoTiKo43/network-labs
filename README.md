@@ -1,9 +1,12 @@
 # Лабы по Технологиям сетевого программирования
+
 Студенты: Акимов Никита, Балакирев Илья
 
-# ЛР1 - Слой доступа к данным (PosgreSQL + SQLAlchemy + Alembic)
+## ЛР1 - Слой доступа к данным (PosgreSQL + SQLAlchemy + Alembic)
+
 ### Структура проекта
-```
+
+```bash
 networks-labs/
 ├── alembic/ # миграции схемы БД
 │ ├── env.py # настройка: URL из database.db, metadata моделей
@@ -67,7 +70,7 @@ python -m database.main
 ### Команды Alembic
 
 | Команда | Что делает |
-|---|---|
+| --- | --- |
 | `alembic upgrade head` | применить все миграции |
 | `alembic downgrade base` | откатить всё |
 | `alembic downgrade -1` | откатить последнюю миграцию |
