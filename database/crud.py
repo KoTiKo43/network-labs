@@ -330,6 +330,7 @@ def delete_own_comment(db: Session, user: models.User, comment_id: int) -> bool:
 def list_comments(db: Session, post_id: int, offset: int = 0, limit: int = 20):
     """Первая страница комментариев - по составному индексу (post_id, created_at)."""
     stmt = (select(models.Comment)
+            .options(joinedload(models.Comment.author))
             .where(post_id == models.Comment.post_id)
             .order_by(models.Comment.created_at.asc())
             .offset(offset).limit(limit))
