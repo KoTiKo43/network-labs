@@ -1,0 +1,16 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/posts/1"
+method: PATCH
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"К4лХ@цК3Р ВзЛ0м@Л В@С!##422#3211\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 8000

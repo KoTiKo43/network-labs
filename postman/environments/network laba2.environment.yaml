@@ -1,0 +1,7 @@
+name: network laba2
+values:
+  - key: baseUrl
+    value: ''
+  - key: token
+    value: ''
+color: 240

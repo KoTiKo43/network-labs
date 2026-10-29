@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/login"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"alice\",\r
+
+    \    \"password\": \"secret123\"\r
+
+    }"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.environment.set("token", pm.response.json().access_token);
+    language: text/javascript
+order: 2000
