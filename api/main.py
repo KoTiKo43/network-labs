@@ -19,7 +19,7 @@ def create_app() -> FastAPI:
                     "Authorization: Bearer <token>.",
     )
 
-    # Роутеры: каждый файл - своя группа эндпоинтов (в /docs видно по тегам)
+    # Роутеры: каждый файл - своя группа эндпоинтов
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(posts.router)

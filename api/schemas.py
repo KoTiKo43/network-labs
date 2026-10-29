@@ -4,7 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
-# ---------- Пользователи ----------
+# Пользователи
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=50, examples=["alice"])
     email: EmailStr
@@ -40,7 +40,7 @@ class TagPublic(BaseModel):
     name: str
 
 
-# ---------- Посты ----------
+# Посты
 class PostCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     content: str = Field(min_length=1)
@@ -66,7 +66,7 @@ class PostPublic(BaseModel):
     tags: list[TagPublic] = []
 
 
-# ---------- Комментарии ----------
+# Комментарии
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
     parent_id: int | None = None      # ответ на комментарий, если есть
