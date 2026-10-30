@@ -32,7 +32,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
-# ---------- Теги ----------
+# Теги
 class TagPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
