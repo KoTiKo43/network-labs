@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/posts/1/comments"
+method: GET
+order: 11000

@@ -1,0 +1,20 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/posts"
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"Нави живы?!\",\r
+
+    \    \"content\": \"Кто бы мог подумать, но они живы!\",\r
+
+    \    \"tag_names\": [\"cs2\"]\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 6000

@@ -1,0 +1,9 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/users/2/ban"
+method: POST
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 12000

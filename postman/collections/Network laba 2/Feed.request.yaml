@@ -1,0 +1,14 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/posts?tag=cs2&limit=5"
+method: GET
+queryParams:
+  - key: tag
+    value: cs2
+    disabled: false
+    description: ""
+  - key: limit
+    value: "5"
+    disabled: false
+    description: ""
+order: 5000
