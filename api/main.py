@@ -6,7 +6,8 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from api.routers import auth, comments, posts, tags, users
+from api import grpc_client
+from api.routers import auth, comments, posts, stats, tags, users
 from database import crud
 
 
@@ -16,21 +17,30 @@ def create_app() -> FastAPI:
         version="1.0.0",
         description="REST API поверх слоя данных. "
                     "Аутентификация: POST /login, затем заголовок "
-                    "Authorization: Bearer <token>.",
+                    "Authorization: Bearer <token>. "
+                    "Статистика /stats/... идёт через gRPC-сервис "
+                    "(grpc_service/stats_server.py, отдельный процесс).",
     )
 
-    # Роутеры: каждый файл - своя группа эндпоинтов
+    # Роутеры: каждый файл - своя группа эндпоинтов (в /docs видно по тегам)
     app.include_router(auth.router)
     app.include_router(users.router)
     app.include_router(posts.router)
     app.include_router(comments.router)
     app.include_router(tags.router)
+    app.include_router(stats.router)   # данные отдаёт gRPC Statistics Service
 
     # Глобальный маппинг исключения бизнес-слоя на HTTP-код:
     # AccessDeniedError из crud -> 403 Forbidden (везде, где забыли ловить явно)
     @app.exception_handler(crud.AccessDeniedError)
     async def access_denied_handler(request: Request, exc: crud.AccessDeniedError):
         return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    # gRPC-сервис статистики не запущен / упал -> 503 Service Unavailable
+    @app.exception_handler(grpc_client.StatsUnavailableError)
+    async def stats_unavailable_handler(request: Request,
+                                        exc: grpc_client.StatsUnavailableError):
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
 
     @app.get("/health", tags=["service"])
     def health():
