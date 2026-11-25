@@ -90,7 +90,8 @@ class Comment(Base):
 class Tag(Base):
     __tablename__ = "tags"
 
-    id   = Column(BigInteger, primary_key=True, autoincrement=True)
+    id   = Column(BigInteger().with_variant(Integer, "sqlite"),
+                  primary_key=True, autoincrement=True)
     name = Column(String(50), nullable=False, unique=True)
 
     posts = relationship("Post", secondary=post_tags, back_populates="tags")
