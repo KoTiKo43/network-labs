@@ -96,7 +96,9 @@ def serve() -> None:
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=8))
     stats_pb2_grpc.add_StatisticsServiceServicer_to_server(
         StatisticsService(), server)
-    server.add_insecure_port(f"{GRPC_HOST}:{GRPC_PORT}")
+    port = server.add_insecure_port(f"{GRPC_HOST}:{GRPC_PORT}")
+    if port == 0:
+        raise SystemExit(f"Порт {GRPC_PORT} занят - gRPC-сервер не запущен")
     server.start()
     print(f"Statistics Service запущен: gRPC-порт {GRPC_PORT} "
           f"(PostgreSQL через DATABASE_URL из database/db.py)", flush=True)
