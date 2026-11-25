@@ -85,3 +85,22 @@ class CommentPublic(BaseModel):
     body: str
     created_at: datetime
     author: UserPublic
+
+
+# Статистика (DTO поверх ответов gRPC-сервиса)
+class PostStatPublic(BaseModel):
+    post_id: int
+    title: str
+    likes_count: int
+
+
+class TagStatPublic(BaseModel):
+    tag: str
+    posts_count: int
+
+
+class AuthorStatPublic(BaseModel):
+    username: str
+    posts_count: int
+    comments_count: int
+    activity: int
