@@ -42,6 +42,12 @@ def create_app() -> FastAPI:
                                         exc: grpc_client.StatsUnavailableError):
         return JSONResponse(status_code=503, content={"detail": str(exc)})
 
+    # gRPC-вызов не уложился в таймаут -> 504 Gateway Timeout
+    @app.exception_handler(grpc_client.StatsTimeoutError)
+    async def stats_timeout_handler(request: Request,
+                                    exc: grpc_client.StatsTimeoutError):
+        return JSONResponse(status_code=504, content={"detail": str(exc)})
+
     @app.get("/health", tags=["service"])
     def health():
         """Живость сервиса для мониторинга/балансировщика."""

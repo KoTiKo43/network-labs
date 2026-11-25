@@ -27,6 +27,11 @@ class StatsUnavailableError(RuntimeError):
 
     Глобальный обработчик в api/main.py превращает её в HTTP 503."""
 
+class StatsTimeoutError(RuntimeError):
+    """Statistics Service не уложился в GRPC_TIMEOUT секунд.
+
+    Глобальный обработчик в api/main.py превращает её в HTTP 504."""
+
 
 def _stub() -> stats_pb2_grpc.StatisticsServiceStub:
     """Ленивое подключение: канал открывается при первом вызове."""
@@ -45,6 +50,10 @@ def _call(method_name: str, request):
             raise StatsUnavailableError(
                 f"Statistics Service недоступен по адресу {GRPC_TARGET} "
                 f"(запущен ли python -m grpc_service.stats_server?)") from err
+        if err.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+            raise StatsTimeoutError(
+                f"Statistics Service не ответил за {GRPC_TIMEOUT} с "
+                f"({GRPC_TARGET})") from err
         raise  # прочие коды (DEADLINE_EXCEEDED и т.п.) отдаём как есть
 
 
