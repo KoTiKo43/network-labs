@@ -1,9 +1,4 @@
-"""Статистика форума: данные отдаёт gRPC-сервис, не SQL напрямую.
-
-Ключевое отличие от остальных роутеров: здесь НЕТ get_db и crud. Обработчик
-передаёт запрос в Statistics Service (grpc_service/stats_server.py, отдельный
-процесс) через api/grpc_client.py и отдаёт клиенту то, что вернул gRPC.
-"""
+"""Статистика форума: данные отдаёт gRPC-сервис"""
 from fastapi import APIRouter, Query
 
 from api import grpc_client

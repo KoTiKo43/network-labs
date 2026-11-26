@@ -15,10 +15,9 @@ import stats_pb2
 import stats_pb2_grpc
 
 GRPC_TARGET = os.getenv("GRPC_TARGET", "localhost:50051")
-GRPC_TIMEOUT = float(os.getenv("GRPC_TIMEOUT", "5"))  # секунды на вызов
+GRPC_TIMEOUT = float(os.getenv("GRPC_TIMEOUT", "5"))
 
-# Канал создаём лениво и переиспользуем: одно HTTP/2-соединение на весь
-# процесс, а не новое на каждый запрос.
+# одно HTTP/2-соединение на весь процесс
 _channel: grpc.Channel | None = None
 
 
@@ -54,7 +53,7 @@ def _call(method_name: str, request):
             raise StatsTimeoutError(
                 f"Statistics Service не ответил за {GRPC_TIMEOUT} с "
                 f"({GRPC_TARGET})") from err
-        raise  # прочие коды (DEADLINE_EXCEEDED и т.п.) отдаём как есть
+        raise  # прочие коды отдаём как есть
 
 
 def get_top_posts(limit: int = 10) -> list[dict]:
