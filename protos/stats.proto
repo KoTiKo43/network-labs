@@ -1,6 +1,4 @@
 // Контракт Statistics Service для проекта "Киберспортивный форум".
-// Описывает ТРИ метода статистики, которые API Service (FastAPI из ЛР2)
-// вызывает по gRPC в отдельном процессе.
 //
 // Перегенерация Python-кода из корня репозитория:
 //   python -m grpc_tools.protoc -I protos --python_out=. --grpc_python_out=. protos/stats.proto
