@@ -1,0 +1,7 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/stats/top-posts?limit=3"
+method: GET
+queryParams:
+  limit: "3"
+order: 16000

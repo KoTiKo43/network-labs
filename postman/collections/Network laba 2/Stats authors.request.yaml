@@ -1,0 +1,7 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/stats/authors?limit=5"
+method: GET
+queryParams:
+  limit: "5"
+order: 18000
