@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/stats/tags"
+method: GET
+order: 17000

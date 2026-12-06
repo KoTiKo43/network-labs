@@ -1,0 +1,61 @@
+// Контракт Statistics Service для проекта "Киберспортивный форум".
+//
+// Перегенерация Python-кода из корня репозитория:
+//   python -m grpc_tools.protoc -I protos --python_out=. --grpc_python_out=. protos/stats.proto
+
+syntax = "proto3";
+
+package forum.stats.v1;
+
+// ---------- Сервис ----------
+service StatisticsService {
+  // Топ постов по числу лайков
+  rpc GetTopPosts(TopPostsRequest) returns (TopPostsResponse);
+  // Сколько постов у каждого тега
+  rpc GetTagStats(TagStatsRequest) returns (TagStatsResponse);
+  // Рейтинг авторов: посты + комментарии
+  rpc GetAuthorStats(AuthorStatsRequest) returns (AuthorStatsResponse);
+}
+
+// ---------- GetTopPosts ----------
+message TopPostsRequest {
+  int32 limit = 1; // сколько постов вернуть
+}
+
+message PostStat {
+  int64 post_id     = 1; // posts.id
+  string title      = 2; // posts.title
+  int64 likes_count = 3; // posts.likes_count
+}
+
+message TopPostsResponse {
+  repeated PostStat posts = 1;
+}
+
+// ---------- GetTagStats ----------
+message TagStatsRequest {}
+
+message TagStat {
+  string tag        = 1; // tags.name
+  int64 posts_count = 2; // число постов с этим тегом
+}
+
+message TagStatsResponse {
+  repeated TagStat tags = 1;
+}
+
+// ---------- GetAuthorStats ----------
+message AuthorStatsRequest {
+  int32 limit = 1; // сколько авторов вернуть
+}
+
+message AuthorStat {
+  string username      = 1; // users.username
+  int64 posts_count    = 2; // число постов автора
+  int64 comments_count = 3; // число комментариев автора
+  int64 activity       = 4; // posts_count + comments_count
+}
+
+message AuthorStatsResponse {
+  repeated AuthorStat authors = 1;
+}
