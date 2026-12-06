@@ -2,7 +2,7 @@
 
 Студенты: Акимов Никита, Балакирев Илья
 
-Проект «Киберспортивный форум» — распределённая система поверх PostgreSQL:
+Проект «Киберспортивный форум» - распределённая система поверх PostgreSQL:
 слой доступа к данным (ЛР1), REST API с JWT-аутентификацией (ЛР2) и
 gRPC-сервис статистики в отдельном процессе (ЛР3).
 
@@ -10,9 +10,9 @@ gRPC-сервис статистики в отдельном процессе (�
 
 | Ветка | Содержимое |
 | --- | --- |
-| `feature/database` | ЛР1 — слой доступа к данным |
-| `feature/api` | ЛР2 — REST API (FastAPI + JWT) |
-| `feature/gRPC` | ЛР3 — gRPC-сервис статистики |
+| `feature/database` | ЛР1 - слой доступа к данным |
+| `feature/api` | ЛР2 - REST API (FastAPI + JWT) |
+| `feature/gRPC` | ЛР3 - gRPC-сервис статистики |
 | `main` | слитые ЛР1+ЛР2; ЛР3 вольётся после защиты |
 
 ```bash
@@ -35,11 +35,11 @@ networks-labs/
 │   ├── schemas.py            # Pydantic-DTO: валидация входа, фильтр выхода
 │   ├── grpc_client.py        # ЛР3: gRPC-клиент Statistics Service
 │   └── routers/              # auth, users, posts, comments, tags, stats
-├── grpc_service/             # ЛР3: gRPC-сервер — ОТДЕЛЬНЫЙ процесс
+├── grpc_service/             # ЛР3: gRPC-сервер - ОТДЕЛЬНЫЙ процесс
 │   └── stats_server.py       # слушает :50051
 ├── protos/                   # ЛР3: контракт
 │   └── stats.proto           # service StatisticsService + сообщения
-├── stats_pb2.py              # ЛР3: СГЕНЕРИРОВАНО из proto — не редактировать
+├── stats_pb2.py              # ЛР3: СГЕНЕРИРОВАНО из proto - не редактировать
 ├── stats_pb2_grpc.py         # ЛР3: стабы клиентов и классы сервера
 ├── scripts/
 │   ├── grpc_smoke_test.py    # прямой вызов gRPC, мимо HTTP
@@ -53,7 +53,7 @@ networks-labs/
 
 ---
 
-## ЛР1 — Слой доступа к данным (PostgreSQL + SQLAlchemy + Alembic)
+## ЛР1 - Слой доступа к данным (PostgreSQL + SQLAlchemy + Alembic)
 
 ### Быстрый старт
 
@@ -83,7 +83,7 @@ $env:DATABASE_URL = "postgresql+psycopg2://forum_user:forum_pass@localhost:5432/
 export DATABASE_URL="postgresql+psycopg2://forum_user:forum_pass@localhost:5432/forum_db"
 ```
 
-**Шаг 4.** Схема БД — канонический способ через Alembic:
+**Шаг 4.** Схема БД - канонический способ через Alembic:
 
 ```bash
 alembic upgrade head
@@ -118,34 +118,34 @@ python -m database.init_db --reset    # drop_all + create_all
 ```
 
 Внимание: этот путь не создаёт запись в `alembic_version`. Если схема уже
-создана так, а хотите перейти на Alembic — выполните `alembic stamp head`.
+создана так, а хотите перейти на Alembic - выполните `alembic stamp head`.
 
 ### Типовые проблемы ЛР1
 
-- `connection refused` — не запущен PostgreSQL;
-- `password authentication failed` — пароль не совпадает с `CREATE USER`;
-- `relation "users" already exists` — схема уже есть: `alembic downgrade base` или пересоздайте БД.
+- `connection refused` - не запущен PostgreSQL;
+- `password authentication failed` - пароль не совпадает с `CREATE USER`;
+- `relation "users" already exists` - схема уже есть: `alembic downgrade base` или пересоздайте БД.
 
 ---
 
-## ЛР2 — REST API (FastAPI + Pydantic + JWT)
+## ЛР2 - REST API (FastAPI + Pydantic + JWT)
 
 ### Что это
 
-HTTP-интерфейс поверх слоя данных ЛР1. Аутентификация — JWT (HS256):
+HTTP-интерфейс поверх слоя данных ЛР1. Аутентификация - JWT (HS256):
 `POST /login` отдаёт токен на 60 минут, дальше клиент прикладывает его
 в заголовке `Authorization: Bearer <token>`. Сервер сессий не хранит
 (stateless): каждый запрос проверяет подпись токена, срок и актуальность
 пользователя в БД.
 
-Разделение слоёв: Pydantic-DTO (`api/schemas.py`) — на границе HTTP
+Разделение слоёв: Pydantic-DTO (`api/schemas.py`) - на границе HTTP
 (валидация входа, фильтр выхода: `password_hash` наружу не попадает),
-ORM-модели (`database/models.py`) — внутри, crud (`database/crud.py`) —
+ORM-модели (`database/models.py`) - внутри, crud (`database/crud.py`) -
 бизнес-логика и права.
 
 ### Быстрый старт
 
-БД и схема — как в ЛР1 (шаги 1–4), затем:
+БД и схема - как в ЛР1 (шаги 1–4), затем:
 
 ```bash
 python -m database.seed                  # тестовые пользователи и посты
@@ -156,7 +156,7 @@ uvicorn api.main:app --reload            # http://localhost:8000
 Пользователи из сидов: `admin/admin123` (ADMIN), `alice/qwerty123`,
 `bob/qwerty123`, `troll/qwerty123`.
 
-Интерактивная документация: **http://localhost:8000/docs** — все эндпоинты
+Интерактивная документация: **http://localhost:8000/docs** - все эндпоинты
 по тегам, кнопка Authorize (вставить токен из `/login` без слова Bearer),
 Try it out для любого запроса.
 
@@ -164,21 +164,21 @@ Try it out для любого запроса.
 
 | Метод | Путь | Доступ | Что делает |
 | --- | --- | --- | --- |
-| POST | `/register` | — | регистрация (201; дубль — 409) |
-| POST | `/login` | — | выдать JWT |
+| POST | `/register` | - | регистрация (201; дубль - 409) |
+| POST | `/login` | - | выдать JWT |
 | GET | `/users/me` | токен | кто я |
 | GET | `/users` | ADMIN | список пользователей |
 | POST / DELETE | `/users/{id}/ban` | ADMIN | бан / разбан |
-| GET | `/posts?tag=&limit=&offset=` | — | лента: фильтр по тегу, пагинация |
+| GET | `/posts?tag=&limit=&offset=` | - | лента: фильтр по тегу, пагинация |
 | POST | `/posts` | токен | создать пост (201) |
-| GET | `/posts/{id}` | — | карточка поста |
+| GET | `/posts/{id}` | - | карточка поста |
 | PATCH | `/posts/{id}` | автор или ADMIN | правка (частичная) |
 | DELETE | `/posts/{id}` | автор или ADMIN | удаление (204) |
 | POST | `/posts/{id}/like` / `unlike` | токен | лайк / снять лайк |
-| GET / POST | `/posts/{id}/comments` | — / токен | комментарии поста |
+| GET / POST | `/posts/{id}/comments` | - / токен | комментарии поста |
 | PATCH / DELETE | `/comments/{id}` | автор или ADMIN | правка / удаление комментария |
-| GET | `/tags` | — | справочник тегов |
-| GET | `/health` | — | живость сервиса |
+| GET | `/tags` | - | справочник тегов |
+| GET | `/health` | - | живость сервиса |
 
 Коды ответов: 201 создано, 204 удалено, 401 нет/битый/просроченный токен,
 403 нет прав или забанен, 404 нет ресурса, 409 конфликт регистрации,
@@ -186,7 +186,7 @@ Try it out для любого запроса.
 
 ### Как работает авторизация
 
-1. `POST /register` → пользователь в БД (пароль — bcrypt-хеш).
+1. `POST /register` → пользователь в БД (пароль - bcrypt-хеш).
 2. `POST /login` → `create_access_token()`: payload `{sub, role, exp}`
    подписывается HMAC-SHA256 секретом (`JWT_SECRET`).
 3. Клиент шлёт заголовок `Authorization: Bearer <token>`.
@@ -195,12 +195,12 @@ Try it out для любого запроса.
    `get_db -> get_current_user -> require_admin -> обработчик`.
 
 Разобрать свой токен по частям можно на jwt.io (HEADER / PAYLOAD /
-SIGNATURE). Секрет — тот же, что в `JWT_SECRET`.
+SIGNATURE). Секрет - тот же, что в `JWT_SECRET`.
 
 ### Postman
 
 Коллекция и окружение лежат в `postman/`. В окружении две переменные:
-`baseUrl` (по умолчанию `http://localhost:8000`) и `token` — запросы Login
+`baseUrl` (по умолчанию `http://localhost:8000`) и `token` - запросы Login
 сохраняют в неё `access_token` скриптом Post-response, остальные запросы
 наследуют Bearer-авторизацию от коллекции.
 
@@ -214,7 +214,7 @@ SIGNATURE). Секрет — тот же, что в `JWT_SECRET`.
 
 ---
 
-## ЛР3 — Сервисное взаимодействие (gRPC + Protocol Buffers)
+## ЛР3 - Сервисное взаимодействие (gRPC + Protocol Buffers)
 
 ### Архитектура
 
@@ -232,18 +232,18 @@ PostgreSQL  ←── тот же инстанс, что у API Service
 ```
 
 Ключевой момент задания: при запросах `/stats/...` API Service **сам к базе
-за статистикой не ходит** — только вызывает отдельный сервис по gRPC.
+за статистикой не ходит** - только вызывает отдельный сервис по gRPC.
 Контракт описан в `protos/stats.proto` (три unary-метода), из него
 сгенерированы `stats_pb2.py` / `stats_pb2_grpc.py`. Каждый вызов логируется
-в консоль второго процесса — это видно на демонстрации.
+в консоль второго процесса - это видно на демонстрации.
 
 ### Быстрый старт (два терминала)
 
 ```bash
-# терминал 1 — API Service (как в ЛР2)
+# терминал 1 - API Service (как в ЛР2)
 uvicorn api.main:app --reload
 
-# терминал 2 — Statistics Service
+# терминал 2 - Statistics Service
 python -m grpc_service.stats_server
 ```
 
@@ -263,7 +263,7 @@ curl "http://localhost:8000/stats/authors?limit=5"
 | GET | `/stats/tags` | `GetTagStats` | число постов у каждого тега |
 | GET | `/stats/authors?limit=N` | `GetAuthorStats` | рейтинг авторов (посты + комментарии) |
 
-`limit` — целое от 1 до 100 (иначе 422).
+`limit` - целое от 1 до 100 (иначе 422).
 
 Поведение при отказе Statistics Service:
 
@@ -272,7 +272,7 @@ curl "http://localhost:8000/stats/authors?limit=5"
 | 503 | сервис не запущен или упал (grpc-код UNAVAILABLE) |
 | 504 | вызов не уложился в `GRPC_TIMEOUT` секунд (DEADLINE_EXCEEDED) |
 
-Остальное API при этом продолжает работать — отказ изолирован.
+Остальное API при этом продолжает работать - отказ изолирован.
 
 ### Перегенерация кода из proto
 
@@ -282,7 +282,7 @@ curl "http://localhost:8000/stats/authors?limit=5"
 python -m grpc_tools.protoc -I protos --python_out=. --grpc_python_out=. protos/stats.proto
 ```
 
-Сгенерированные `stats_pb2*.py` коммитим сознательно — чтобы проект
+Сгенерированные `stats_pb2*.py` коммитим сознательно - чтобы проект
 запускался без локальной кодогенерации. Руками их не редактировать.
 
 ### Проверка
@@ -293,7 +293,7 @@ python scripts/api_smoke_test.py    # полная цепочка HTTP -> gRPC -
 ```
 
 Демо отказоустойчивости: остановить Statistics Service (Ctrl+C во втором
-терминале) → `/stats/*` отвечают 503, `/health` и `/posts` — 200;
+терминале) → `/stats/*` отвечают 503, `/health` и `/posts` - 200;
 запустить снова → статистика возвращается.
 
 ### Переменные окружения (все лабы)
@@ -301,17 +301,139 @@ python scripts/api_smoke_test.py    # полная цепочка HTTP -> gRPC -
 | Переменная | По умолчанию | Что задаёт |
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql+psycopg2://forum_user:forum_pass@localhost:5432/forum_db` | подключение к БД |
-| `SQL_ECHO` | `0` | `1` — печатать каждый SQL-запрос |
-| `JWT_SECRET` | `dev-secret-change-me` | секрет подписи JWT (в бою — обязателен) |
+| `SQL_ECHO` | `0` | `1` - печатать каждый SQL-запрос |
+| `JWT_SECRET` | `dev-secret-change-me` | секрет подписи JWT (в бою - обязателен) |
 | `GRPC_TARGET` | `localhost:50051` | адрес Statistics Service для клиента |
 | `GRPC_TIMEOUT` | `5` | таймаут gRPC-вызова, секунды |
 | `GRPC_HOST` / `GRPC_PORT` | `0.0.0.0` / `50051` | адрес, который слушает сервер |
 
 ### Типовые проблемы ЛР3
 
-- `503 Statistics Service недоступен` — не запущен второй процесс:
+- `503 Statistics Service недоступен` - не запущен второй процесс:
   `python -m grpc_service.stats_server`;
-- `Порт 50051 занят` при старте сервера — порт занят другим процессом;
-- после правки proto ответы не изменились — забыта перегенерация
+- `Порт 50051 занят` при старте сервера - порт занят другим процессом;
+- после правки proto ответы не изменились - забыта перегенерация
   (команда выше);
-- `ImportError: stats_pb2` — запуск не из корня репозитория.
+- `ImportError: stats_pb2` - запуск не из корня репозитория.
+
+## ЛР4 - Асинхронные уведомления (RabbitMQ + WebSocket)
+
+### Что добавлено
+
+Значимые события форума (комментарий, ответ в ветке, лайк) публикуются
+API Service в RabbitMQ; отдельный Notification Service потребляет их,
+сохраняет в историю и доставляет подключённым клиентам по WebSocket
+в реальном времени.
+
+```
+Postman ──HTTP──► API Service ──publish──► RabbitMQ ──consume──► Notification Service ──WS──► клиенты
+   (FastAPI :8000,  exchange       (брокер :5672)     (консюмер + WS-сервер :8001)    (браузер/
+    JWT, CRUD)     forum.events)                                                     консоль)
+```
+
+Топология брокера: direct-exchange `forum.events` (durable), очередь
+`forum.notifications` (durable), routing key = имя события
+(`post.commented`, `comment.replied`, `post.liked`). Exchange декларируют
+обе стороны (декларации идемпотентны), очередь и биндинги - потребитель.
+
+| Событие | Когда публикуется | Кому уведомление |
+|---|---|---|
+| `post.commented` | комментарий под чужим постом | автору поста |
+| `comment.replied` | ответ на чужой комментарий | автору комментария |
+| `post.liked` | лайк чужого поста | автору поста |
+
+Свои действия себе не уведомляются; если автор ответа и автор поста -
+один человек, уходит только более специфичное уведомление (без дублей).
+
+### Новые файлы
+
+```
+├── messaging/                    # публикация событий (сторона API)
+│   └── publisher.py              # pika: один канал на процесс, реконнект,
+│                                 # брокер лежит -> предупреждение, запрос живёт
+├── notification_service/         # отдельный процесс (ЛР4)
+│   ├── main.py                   # FastAPI: WS /ws?token=, /health, / (клиент)
+│   ├── consumer.py               # aio-pika: durable-очередь, ack после записи в БД
+│   ├── manager.py                # реестр WS-сокетов: user_id -> set[WebSocket]
+│   ├── storage.py                # история уведомлений (таблица notifications)
+│   └── static/index.html         # браузерный клиент (логин + живые уведомления)
+├── scripts/ws_client.py          # консольный WS-клиент (автопереподключение)
+└── alembic/versions/0002_notifications.py   # таблица notifications
+```
+
+Изменены: `api/routers/posts.py` (публикация после коммита),
+`database/models.py` (модель Notification), `requirements.txt`
+(+ pika, aio-pika, websockets).
+
+### Установка RabbitMQ (Windows)
+
+Вариант с Docker (рекомендуется, готовит к ЛР5):
+
+```powershell
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+```
+
+Management UI: http://localhost:15672 (guest/guest) - очередь и сообщения
+видны в браузере, удобно показывать на защите.
+
+Вариант нативно: установить Erlang (erlang.org) и RabbitMQ
+(rabbitmq.com/install-windows.html), затем в службах Windows запустить
+«RabbitMQ».
+
+### Запуск (4 процесса, все - из корня репозитория)
+
+1. RabbitMQ (см. выше) и PostgreSQL запущены, схема актуальна:
+
+   ```bash
+   alembic upgrade head          # применит 0002_notifications
+   ```
+
+2. Notification Service (раньше API: очередь должна существовать
+   до первой публикации):
+
+   ```bash
+   python -m notification_service.main      # :8001
+   ```
+
+3. API Service:
+
+   ```bash
+   uvicorn api.main:app --port 8000
+   ```
+
+4. Клиент - на выбор:
+
+   ```bash
+   python scripts/ws_client.py --username alice       # консоль
+   ```
+
+   или открыть http://localhost:8001/ в браузере (страница сама
+   логинится через REST и подключается по WS).
+
+### Демо-сценарий
+
+1. В консольном клиенте (или на странице :8001) сидит alice.
+2. Из Swagger/Postman bob комментирует пост alice → у alice мгновенно
+   появляется «bob прокомментировал ваш пост …». В консолях видно всю
+   цепочку: `[events] опубликовано` → `[consumer] …` → `[ws]`.
+3. bob ставит лайк → уведомление о лайке.
+4. Остановить Notification Service (Ctrl+C), bob комментирует ещё раз,
+   поднять сервис обратно → уведомление доставлено (durable-очередь
+   ничего не потеряла).
+5. Остановить RabbitMQ, bob комментирует → комментарий сохранён (201),
+   в логе API предупреждение, лента работает: уведомления вторичны.
+
+### Отказоустойчивость (проверено прогоном)
+
+- **Брокер недоступен** - REST API работает; событие теряется с
+  предупреждением в консоли (осознанное упрощение; в проде - outbox).
+- **Notification Service упал** - события копятся в durable-очереди,
+  после подъёма обрабатываются (плюс клиент сам переподключается).
+- **Клиент оффлайн** - уведомления копятся в таблице `notifications`,
+  при подключении приходят непрочитанные.
+
+### Переменные окружения
+
+- `RABBITMQ_URL` - `amqp://guest:guest@127.0.0.1:5672/%2F` (по умолчанию);
+- `NOTIFICATION_PORT` - порт WS-сервера (по умолчанию 8001);
+- `JWT_SECRET` - общий с API Service (по умолчанию dev-значение).
