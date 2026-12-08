@@ -1,6 +1,6 @@
 """ORM-модели: users, posts, comments, tags, post_tags."""
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Column, DateTime,
+    JSON, BigInteger, Boolean, CheckConstraint, Column, DateTime,
     ForeignKey, Index, Integer, String, Table, Text, func,
 )
 from sqlalchemy.orm import relationship
@@ -95,3 +95,25 @@ class Tag(Base):
     name = Column(String(50), nullable=False, unique=True)
 
     posts = relationship("Post", secondary=post_tags, back_populates="tags")
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id           = Column(BigInteger().with_variant(Integer, "sqlite"),
+                          primary_key=True, autoincrement=True)
+    recipient_id = Column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"),
+                          nullable=False, index=True)  # чьё уведомление
+    event        = Column(String(50), nullable=False)  # post.commented / ...
+    message      = Column(Text, nullable=False)        # готовый текст для клиента
+    payload      = Column(JSON, nullable=True)         # исходное событие целиком
+    is_read      = Column(Boolean, nullable=False, default=False,
+                          server_default="false")
+    created_at   = Column(DateTime(timezone=True), nullable=False,
+                          server_default=func.now())
+
+    # каскад удаления пользователя
+    recipient = relationship("User")
+
+    def __repr__(self):
+        return (f"<Notification id={self.id} user={self.recipient_id} "
+                f"event={self.event!r} read={self.is_read}>")

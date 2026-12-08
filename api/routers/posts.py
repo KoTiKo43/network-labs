@@ -1,4 +1,6 @@
 """Посты: лента, карточка, создание, правка, удаление, лайки, комментарии."""
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,7 @@ from api.schemas import (CommentCreate, CommentPublic, PostCreate,
                          PostPublic, PostUpdate)
 from database import crud, models
 from database.db import get_db
+from messaging.publisher import publisher
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -67,9 +70,20 @@ def delete_post(post_id: int,
 @router.post("/{post_id}/like")
 def like_post(post_id: int, db: Session = Depends(get_db),
               user: models.User = Depends(get_current_user)):
-    likes = crud.like_post(db, post_id)
-    if likes is None:
+    post = crud.get_post(db, post_id) # автор поста нужен для события
+    if post is None:
         raise HTTPException(status_code=404, detail="Пост не найден")
+    likes = crud.like_post(db, post_id)
+    # Событие "пост залайкан" (автор поста узнаёт об этом в реальном
+    # времени). Свой пост не лайкаем себе же в уведомления.
+    if post.author_id != user.id:
+        publisher.publish("post.liked", {
+            "event": "post.liked",
+            "recipient_id": post.author_id,
+            "actor": {"id": user.id, "username": user.username},
+            "post": {"id": post.id, "title": post.title},
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
     return {"post_id": post_id, "likes_count": likes}
 
 
@@ -94,10 +108,43 @@ def list_comments(post_id: int, db: Session = Depends(get_db)):
 def create_comment(post_id: int, data: CommentCreate,
                    user: models.User = Depends(get_current_user),
                    db: Session = Depends(get_db)):
-    if crud.get_post(db, post_id) is None:
+    post = crud.get_post(db, post_id)
+    if post is None:
         raise HTTPException(status_code=404, detail="Пост не найден")
     try:
-        return crud.create_comment(db, post_id, user.id, data.body,
-                                   parent_id=data.parent_id)
+        comment = crud.create_comment(db, post_id, user.id, data.body,
+                                      parent_id=data.parent_id)
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+
+    # Событие публикуется после коммита в crud.create_comment
+    notified: set[int] = set()          # кому уже уходит уведомление
+    actor = {"id": user.id, "username": user.username}
+    now = datetime.now(timezone.utc).isoformat()
+
+    # 1) ответ на чужой комментарий -> уведомляем автора ветки
+    if data.parent_id is not None:
+        parent = db.get(models.Comment, data.parent_id)
+        if parent is not None and parent.author_id != user.id:
+            publisher.publish("comment.replied", {
+                "event": "comment.replied",
+                "recipient_id": parent.author_id,
+                "actor": actor,
+                "post": {"id": post.id, "title": post.title},
+                "comment_id": comment.id,
+                "created_at": now,
+            })
+            notified.add(parent.author_id)
+
+    # 2) комментарий под чужим постом -> уведомляем автора поста.
+    # Если он уже получил уведомление-ответ - не дублируем.
+    if post.author_id != user.id and post.author_id not in notified:
+        publisher.publish("post.commented", {
+            "event": "post.commented",
+            "recipient_id": post.author_id,
+            "actor": actor,
+            "post": {"id": post.id, "title": post.title},
+            "comment_id": comment.id,
+            "created_at": now,
+        })
+    return comment
