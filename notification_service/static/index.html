@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Киберспортивный форум — уведомления (WS)</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --line:#2a3550; --text:#e8ecf4;
+          --muted:#8fa0bf; --accent:#4f8cff; --ok:#3ecf8e; --warn:#ffb347; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--bg);
+         color:var(--text); display:flex; flex-direction:column; align-items:center;
+         min-height:100vh; }
+  header { width:100%; max-width:760px; padding:24px 16px 8px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+          width:100%; max-width:760px; padding:16px; margin:10px 0 0; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .row label { display:flex; flex-direction:column; gap:4px; font-size:12px;
+               color:var(--muted); flex:1 1 150px; }
+  input { background:#0c111c; border:1px solid var(--line); color:var(--text);
+          border-radius:8px; padding:9px 10px; font-size:14px; width:100%; }
+  input:focus { outline:none; border-color:var(--accent); }
+  button { background:var(--accent); color:#fff; border:none; border-radius:8px;
+           padding:10px 18px; font-size:14px; cursor:pointer; }
+  button:hover { filter:brightness(1.1); }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { font-size:13px; margin-top:10px; }
+  .ok    { color:var(--ok); }
+  .warn  { color:var(--warn); }
+  .bad   { color:#ff6b6b; }
+  #ping { margin-left:10px; background:#222b42; }
+  .list { margin-top:8px; display:flex; flex-direction:column; gap:8px;
+          max-height:420px; overflow:auto; }
+  .note { border-left:3px solid var(--accent); background:#101726;
+          padding:10px 12px; border-radius:0 8px 8px 0; font-size:14px; }
+  .note .meta { color:var(--muted); font-size:11px; margin-top:4px; }
+  .empty { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Уведомления форума в реальном времени</h1>
+  <div class="sub">ЛР4/ЛР5: POST /login (API :8000) → JWT → WebSocket /ws (Notification :8001)
+    ← RabbitMQ ← события REST API</div>
+</header>
+
+<div class="card">
+  <div class="row" style="margin-top:0">
+    <label>API Service
+      <input id="api" value="http://localhost:8000">
+    </label>
+    <label>Notification Service (WS)
+      <input id="wsurl" value="ws://localhost:8001">
+    </label>
+  </div>
+  <div class="row">
+    <label>Логин <input id="user" placeholder="alice"></label>
+    <label>Пароль <input id="pass" type="password" placeholder="qwerty123"></label>
+    <button id="go" style="align-self:flex-end">Подключиться</button>
+    <button id="ping" style="align-self:flex-end" disabled>ping</button>
+  </div>
+  <div id="status" class="sub">Введите логин и пароль (например, alice / qwerty123)
+    и нажмите «Подключиться».</div>
+</div>
+
+<div class="card" style="flex:1">
+  <div class="sub" style="margin-bottom:6px">Живые уведомления
+    (комментарии, ответы, лайки от других пользователей):</div>
+  <div class="list" id="list">
+    <div class="empty">Пока пусто — подключитесь и попросите коллегу
+      оставить комментарий или лайк под вашим постом.</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws = null, timer = null, retry = null;
+
+function setStatus(text, cls) {
+  $("status").innerHTML = text;
+  $("status").className = "sub " + (cls || "");
+}
+
+function addNote(text, meta) {
+  const empty = document.querySelector(".empty");
+  if (empty) empty.remove();
+  const div = document.createElement("div");
+  div.className = "note";
+  const t = new Date().toLocaleTimeString();
+  div.innerHTML = `<div>${text}</div><div class="meta">${t} · ${meta || ""}</div>`;
+  $("list").prepend(div);
+}
+
+async function connect() {
+  const api  = $("api").value.trim().replace(/\/+$/, "");
+  const wsBase = $("wsurl").value.trim().replace(/\/+$/, "");
+  const user = $("user").value.trim(), pass = $("pass").value;
+
+  if (!user || !pass) { setStatus("Заполните логин и пароль.", "bad"); return; }
+  $("go").disabled = true;
+  setStatus("1/2 Логин через REST " + api + "/login ...");
+
+  try {
+    const resp = await fetch(api + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status + " — проверьте логин/пароль");
+    const token = (await resp.json()).access_token;
+
+    setStatus("2/2 Открываю WebSocket " + wsBase + "/ws ...");
+    openSocket(wsBase, token, user);
+  } catch (e) {
+    setStatus("Ошибка: " + e.message + ". Если это CORS/fetch — получите токен в "
+      + api + "/docs и подключитесь скриптом scripts/ws_client.py.", "bad");
+    $("go").disabled = false;
+  }
+}
+
+function openSocket(wsBase, token, user) {
+  if (ws) { try { ws.close(); } catch (_) {} }
+  ws = new WebSocket(wsBase + "/ws?token=" + encodeURIComponent(token));
+
+  ws.onopen = () => {
+    setStatus(`<span class="ok">Подключено как ${user}. Жду уведомления…</span>`, "ok");
+    $("go").disabled = false; $("go").textContent = "Переподключиться";
+    $("ping").disabled = false;
+    clearInterval(timer);
+    timer = setInterval(() => { if (ws && ws.readyState === 1) ws.send("ping"); }, 25000);
+    clearTimeout(retry);
+  };
+  ws.onmessage = ev => {
+    const data = JSON.parse(ev.data);
+    if (data.type === "hello") {
+      addNote(`Привет, ${data.username}! Непрочитанных при подключении: ${data.unread}`,
+              "server hello");
+    } else if (data.type === "notification") {
+      addNote(data.message, data.event || "");
+    } else if (data.type === "pong") {
+      // тихий pong — ничего не рисуем
+    }
+  };
+  ws.onclose = ev => {
+    setStatus(`Соединение закрыто (код ${ev.code}). Переподключение через 3 с…`, "warn");
+    $("ping").disabled = true;
+    clearTimeout(retry);
+    retry = setTimeout(() => openSocket(wsBase, token, user), 3000);
+  };
+  ws.onerror = () => setStatus("Ошибка WebSocket — проверьте, что Notification Service запущен.", "bad");
+}
+
+$("go").addEventListener("click", connect);
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") connect(); });
+$("ping").addEventListener("click", () => { if (ws && ws.readyState === 1) ws.send("ping"); });
+</script>
+</body>
+</html>
