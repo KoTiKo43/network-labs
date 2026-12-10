@@ -5,6 +5,7 @@
 """
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from api import grpc_client
 from api.routers import auth, comments, posts, stats, tags, users
@@ -20,6 +21,14 @@ def create_app() -> FastAPI:
                     "Authorization: Bearer <token>. "
                     "Статистика /stats/... идёт через gRPC-сервис "
                     "(grpc_service/stats_server.py, отдельный процесс).",
+    )
+
+    # Браузерный клиент Notification Service (страница :8001)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     # Роутеры: каждый файл - своя группа эндпоинтов (в /docs видно по тегам)

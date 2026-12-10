@@ -1,0 +1,23 @@
+# ============================================================
+# Переменные окружения всей системы - ПРИМЕР ДЛЯ ВСТАВКИ.
+# ============================================================
+
+# --- PostgreSQL (контейнер db) ---
+POSTGRES_USER=forum_user
+POSTGRES_PASSWORD=forum_pass
+POSTGRES_DB=forum_db
+
+# --- Подключение к БД для python-сервисов ---
+DATABASE_URL=postgresql+psycopg2://forum_user:forum_pass@db:5432/forum_db
+
+# --- RabbitMQ (брокер событий) ---
+# %2F - закодированный vhost "/" ; логин/пароль дефолтные guest/guest
+RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/%2F
+
+# --- gRPC ---
+# Куда API Service ходит за статистикой (имя сервиса grpc, порт 50051)
+GRPC_TARGET=grpc:50051
+
+# --- JWT ---
+# Общий секрет подписи токенов для API Service и Notification Service
+JWT_SECRET=lab5-super-secret
