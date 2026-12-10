@@ -1,0 +1,21 @@
+# Что НЕ попадает в образ при сборке (docker build читает этот файл).
+# Аналог .gitignore, только для Docker.
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+venv
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.log
+postman
+.postman
+.env
+.env.example
+Dockerfile
+docker-compose.yml
+.dockerignore
+*.md
