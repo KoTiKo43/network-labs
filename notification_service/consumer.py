@@ -17,12 +17,10 @@ EXCHANGE = "forum.events"
 QUEUE = "forum.notifications"
 ROUTING_KEYS = ("post.commented", "comment.replied", "post.liked")
 
-# Тексты уведомлений: API публикует сырые факты ("кто" и "над чем"),
-# а как их показать пользователю - знает Notification Service.
+# Тексты уведомлений
 TEMPLATES = {
     "post.commented":  "{actor} прокомментировал ваш пост «{title}»",
-    "comment.replied": "{actor} ответил на ваш комментарий "
-                       "к посту «{title}»",
+    "comment.replied": "{actor} ответил на ваш комментарий к посту «{title}»",
     "post.liked":      "{actor} оценил ваш пост «{title}»",
 }
 
@@ -32,7 +30,7 @@ def build_message(event: dict) -> str:
     template = TEMPLATES.get(event.get("event"), "Новое событие: {event}")
     return template.format(
         actor=event.get("actor", {}).get("username", "кто-то"),
-        title=event.get("post", {}).get("title", "…"),
+        title=event.get("post", {}).get("title", "..."),
         event=event.get("event", "?"),
     )
 
@@ -42,8 +40,6 @@ async def handle_event(message: aio_pika.IncomingMessage) -> None:
     try:
         event = json.loads(message.body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        # битое сообщение снова ack-аем: снова и снова обрабатывать его
-        # бессмысленно (poison message), очередь не должна затыкаться
         print(f"[consumer] ! битое сообщение отброшено: {message.body[:80]!r}")
         return
 
@@ -55,12 +51,10 @@ async def handle_event(message: aio_pika.IncomingMessage) -> None:
     text = build_message(event)
     print(f"[consumer] {message.routing_key}: {text}")
 
-    # 1) история: даже если пользователь оффлайн, уведомление не потеряется
     notification_id = await asyncio.to_thread(
         storage.save_notification,
         recipient_id, event.get("event", "unknown"), text, event)
 
-    # 2) доставка всем активным сокетам получателя
     delivered = await manager.send_to_user(recipient_id, {
         "type": "notification",
         "id": notification_id,

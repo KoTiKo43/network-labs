@@ -14,8 +14,6 @@
 JavaScript не умеет добавлять заголовки при открытии WebSocket, а
 передавать токен первым сообщением менее наглядно. Токен тот же, что
 выдаёт POST /login API Service (общий SECRET_KEY).
-
-Запуск консьюмера идёт через lifespan: таска живёт, пока жив процесс.
 """
 import asyncio
 import json
@@ -60,27 +58,19 @@ def create_app() -> FastAPI:
         title="Киберспортивный форум - Notification Service",
         version="1.0.0",
         lifespan=lifespan,
-        description="ЛР4: консюмер RabbitMQ + WebSocket-доставка уведомлений.",
+        description="RabbitMQ + WebSocket-доставка уведомлений.",
     )
-
-    @app.get("/", include_in_schema=False)
-    def index():
-        """Простейший браузерный клиент для демонстрации WS."""
-        return FileResponse(Path(__file__).parent / "static" / "index.html")
 
     @app.get("/health", tags=["service"])
     def health():
-        """Живость сервиса; online_users - кто сейчас держит WS."""
         return {"status": "ok", "service": "notification",
                 "online_users": manager.online_users()}
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket, token: str = Query(...)):
-        # Handshake обязан пройти до любого close - иначе часть клиентов
-        # не увидит причину отказа (особенность протокола, не наша воля).
         await ws.accept()
 
-        # 1) токен -> id пользователя
+        # токен -> id пользователя
         try:
             payload = decode_access_token(token)
             user_id = int(payload["sub"])
@@ -88,7 +78,7 @@ def create_app() -> FastAPI:
             await ws.close(code=1008, reason="Невалидный или истёкший токен")
             return
 
-        # 2) пользователь жив и не забанен (SQL - в отдельном потоке)
+        # пользователь жив и не забанен
         user = await asyncio.to_thread(check_user, user_id)
         if user is None:
             await ws.close(code=1008, reason="Пользователь не найден или забанен")
@@ -99,7 +89,7 @@ def create_app() -> FastAPI:
         print(f"[ws] + {username} (user_id={user_id}); "
               f"онлайн: {manager.online_users()}")
 
-        # 3) всё, что накопилось, пока клиент был оффлайн
+        # всё, что накопилось, пока клиент был оффлайн
         unread = await asyncio.to_thread(storage.fetch_unread, user_id)
         await ws.send_text(json.dumps({
             "type": "hello", "username": username,
@@ -108,7 +98,6 @@ def create_app() -> FastAPI:
             await ws.send_text(json.dumps(
                 {**item, "type": "notification"}, ensure_ascii=False))
 
-        # 4) держим соединение: клиент может слать ping
         try:
             while True:
                 text = await ws.receive_text()

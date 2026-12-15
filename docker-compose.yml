@@ -1,7 +1,4 @@
-# ============================================================
-# Вся система запускается одной командой
-#
-#     docker compose up --build
+# docker compose up --build
 #
 # Контейнеры:
 #   db           - PostgreSQL (постоянное хранение через volume pgdata)
@@ -9,94 +6,87 @@
 #   init         - одноразовый: миграции Alembic + тестовые данные
 #   grpc         - gRPC-сервис статистики (:50051)
 #   api          - REST API FastAPI + JWT (:8000)
-#   notification - консюмер RabbitMQ + WebSocket (:8001)
-#
-# Сеть compose создаёт сам (network forum_default); по ней контейнеры
-# находят друг друга ПО ИМЕНИ СЕРВИСА: db, rabbitmq, grpc, api, notification.
-# ============================================================
+#   notification - консьюмер RabbitMQ + WebSocket (:8001)
+
 name: forum
 
 services:
 
-  # ---------- 1. PostgreSQL: постоянное хранение данных ----------
+  # PostgreSQL
   db:
     image: postgres:16-alpine
     container_name: forum-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}        # из .env
+      POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}            # эта БД создаётся автоматически
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"          # наружу - только для отладки (psql/DBeaver)
+      - "5432:5432"
     volumes:
-      # Данные лежат в named volume и ПЕРЕЖИВАЮТ пересоздание контейнера:
-      # docker compose down => данные целы; down -v => данные удаляются
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      # "живой" ли PostgreSQL: compose не запустит зависимые сервисы,
-      # пока эта проверка не начнёт проходить
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 12
     restart: unless-stopped
 
-  # ---------- 2. RabbitMQ: брокер событий ----------
+  # RabbitMQ
   rabbitmq:
     image: rabbitmq:3-management
     container_name: forum-rabbitmq
     ports:
-      - "5672:5672"          # AMQP - сюда ходят publisher (API) и consumer (Notification)
-      - "15672:15672"        # Management UI: http://localhost:15672 (guest/guest)
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 10s
       retries: 12
-      start_period: 15s      # RabbitMQ стартует не мгновенно - даём фору
+      start_period: 15s
     restart: unless-stopped
 
-  # ---------- 3. init: миграции + тестовые данные (одноразовый) ----------
+  # init
   init:
-    image: forum-app         # образ собирается отсюда и переиспользуется всеми сервисами
+    image: forum-app # образ собирается отсюда и переиспользуется всеми сервисами
     build: .
     container_name: forum-init
-    command: ["sh", "/app/docker/init.sh"]   # alembic upgrade head + seed
+    command: ["sh", "/app/docker/init.sh"] # alembic upgrade head + seed
     environment:
       DATABASE_URL: ${DATABASE_URL}
     depends_on:
       db:
-        condition: service_healthy   # стартовать, когда БД реально принимает подключения
-    restart: "no"            # контейнер отработал и завершился - это норма
+        condition: service_healthy # стартовать, когда БД реально принимает подключения
+    restart: "no"
 
-  # ---------- 4. gRPC Service: статистика (ОТДЕЛЬНЫЙ процесс) ----------
+  # gRPC Service
   grpc:
     image: forum-app
     container_name: forum-grpc
     command: ["python", "-m", "grpc_service.stats_server"]
     environment:
       DATABASE_URL: ${DATABASE_URL}
-      GRPC_HOST: 0.0.0.0     # слушать на всех интерфейсах контейнера
+      GRPC_HOST: 0.0.0.0 # слушать на всех интерфейсах контейнера
       GRPC_PORT: "50051"
     ports:
-      - "50051:50051"        # чтобы запускать scripts/grpc_smoke_test.py с хоста
+      - "50051:50051" # чтобы запускать scripts/grpc_smoke_test.py с хоста
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
 
-  # ---------- 5. API Service: REST + JWT + публикация событий ----------
+  # API Service
   api:
     image: forum-app
     container_name: forum-api
     command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     environment:
       DATABASE_URL: ${DATABASE_URL}
-      JWT_SECRET: ${JWT_SECRET}          # тот же секрет у API и Notification!
-      GRPC_TARGET: ${GRPC_TARGET}        # grpc:50051 - обращение ПО ИМЕНИ СЕРВИСА
+      JWT_SECRET: ${JWT_SECRET}
+      GRPC_TARGET: ${GRPC_TARGET}
       RABBITMQ_URL: ${RABBITMQ_URL}
     ports:
-      - "8000:8000"          # http://localhost:8000/docs
+      - "8000:8000" # Swagger
     depends_on:
       init:
         condition: service_completed_successfully  # дождаться миграций/сидов
@@ -106,18 +96,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # ---------- 6. Notification Service: консюмер + WebSocket ----------
+  # Notification Service
   notification:
     image: forum-app
     container_name: forum-notification
     command: ["python", "-m", "notification_service.main"]
     environment:
       DATABASE_URL: ${DATABASE_URL}
-      JWT_SECRET: ${JWT_SECRET}          # общий с API - иначе WS не примет токен
+      JWT_SECRET: ${JWT_SECRET}
       RABBITMQ_URL: ${RABBITMQ_URL}
       NOTIFICATION_PORT: "8001"
     ports:
-      - "8001:8001"          # http://localhost:8001/ - браузерный WS-клиент
+      - "8001:8001" # браузерный WS-клиент
     depends_on:
       init:
         condition: service_completed_successfully
@@ -126,4 +116,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:                    # именованный volume для PostgreSQL
+  pgdata:
